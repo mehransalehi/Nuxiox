@@ -28,10 +28,11 @@ interface BotSettings {
   instagram_enabled: boolean
   telegram_bot_token: string
   manager_group_id: string
+  openrouter_api_key: string
 }
 const { data: botSettings, refresh: refreshSettings, status: settingsStatus } = await useFetch<BotSettings>(
   () => `/api/admin/users/${userId.value}/bot/bot/settings`,
-  { default: () => ({ model: '', admin_telegram_enabled: false, admin_instagram_enabled: false, telegram_enabled: false, instagram_enabled: false, telegram_bot_token: '', manager_group_id: '' }) },
+  { default: () => ({ model: '', admin_telegram_enabled: false, admin_instagram_enabled: false, telegram_enabled: false, instagram_enabled: false, telegram_bot_token: '', manager_group_id: '', openrouter_api_key: '' }) },
 )
 
 // ── Conversations ──
@@ -109,6 +110,7 @@ const form = reactive({
   admin_instagram_enabled: false,
   telegram_bot_token: '',
   manager_group_id: '',
+  openrouter_api_key: '',
 })
 
 watch(botSettings, (val) => {
@@ -118,6 +120,7 @@ watch(botSettings, (val) => {
     form.admin_instagram_enabled = val.admin_instagram_enabled ?? false
     form.telegram_bot_token = val.telegram_bot_token || ''
     form.manager_group_id = val.manager_group_id || ''
+    form.openrouter_api_key = val.openrouter_api_key || ''
   }
 }, { immediate: true })
 
@@ -135,6 +138,7 @@ async function saveSettings() {
         admin_instagram_enabled: form.admin_instagram_enabled,
         telegram_bot_token: form.telegram_bot_token || undefined,
         manager_group_id: form.manager_group_id,
+        openrouter_api_key: form.openrouter_api_key || undefined,
       },
     })
     toastStore.push('تنظیمات با موفقیت ذخیره شد', 'success')
@@ -237,6 +241,50 @@ async function deleteConversation(conv: any) {
     toastStore.push(error?.data?.message || error?.message || 'خطا در حذف گفتگو', 'error')
   }
 }
+
+// ── Deployment status helpers ──
+function deploymentBadge(status: string | null | undefined) {
+  if (status === 'active') return 'badge-success'
+  if (status === 'pending') return 'badge-warning'
+  if (status === 'failed') return 'badge-error'
+  return 'badge-ghost'
+}
+function deploymentLabel(status: string | null | undefined) {
+  if (status === 'active') return 'فعال'
+  if (status === 'pending') return 'در انتظار'
+  if (status === 'failed') return 'خطا'
+  return 'مستقرسازی نشده'
+}
+
+// ── Re-deploy ──
+const showRedeploy = ref(false)
+const isRedeploying = ref(false)
+const redeployForm = reactive({
+  cloudflare_api_token: '',
+  cloudflare_account_id: '',
+})
+
+async function redeployBot() {
+  if (isRedeploying.value || !redeployForm.cloudflare_api_token) return
+  isRedeploying.value = true
+  try {
+    const res: any = await $fetch(`/api/admin/users/${userId.value}/deploy`, {
+      method: 'POST',
+      body: {
+        cloudflare_api_token: redeployForm.cloudflare_api_token,
+        cloudflare_account_id: redeployForm.cloudflare_account_id,
+      },
+    })
+    toastStore.push('ربات با موفقیت مجدداً مستقرسازی شد', 'success')
+    showRedeploy.value = false
+    redeployForm.cloudflare_api_token = ''
+    redeployForm.cloudflare_account_id = ''
+  } catch (error: any) {
+    toastStore.showZodError(error)
+  } finally {
+    isRedeploying.value = false
+  }
+}
 </script>
 
 <template>
@@ -266,6 +314,16 @@ async function deleteConversation(conv: any) {
           <div>
             <span class="text-sm opacity-60 block">آدرس بات</span>
             <span class="font-semibold font-mono text-sm" dir="ltr">{{ userInfo.bot_url || '---' }}</span>
+          </div>
+          <div>
+            <span class="text-sm opacity-60 block">وضعیت مستقرسازی</span>
+            <span class="badge" :class="deploymentBadge(userInfo.deployment_status)">
+              {{ deploymentLabel(userInfo.deployment_status) }}
+            </span>
+          </div>
+          <div v-if="userInfo.worker_name">
+            <span class="text-sm opacity-60 block">نام Worker</span>
+            <span class="font-semibold font-mono text-sm" dir="ltr">{{ userInfo.worker_name }}</span>
           </div>
           <div>
             <span class="text-sm opacity-60 block">تاریخ ایجاد</span>
@@ -408,6 +466,20 @@ async function deleteConversation(conv: any) {
             </span>
           </label>
 
+          <!-- OpenRouter API Key -->
+          <label class="form-control">
+            <span class="label-text">کلید API OpenRouter</span>
+            <input
+              type="password"
+              v-model="form.openrouter_api_key"
+              class="input input-bordered w-full font-mono"
+              placeholder="کلید API OpenRouter"
+            />
+            <span class="label-text-alt mt-1 opacity-60">
+              اختیاری — می‌توانید از پنل تنظیم کرد
+            </span>
+          </label>
+
           <!-- Save button -->
           <div class="flex justify-start pt-2">
             <button class="btn btn-primary" :disabled="saving" @click="saveSettings">
@@ -415,6 +487,21 @@ async function deleteConversation(conv: any) {
               <span v-else>ذخیره تنظیمات</span>
             </button>
           </div>
+        </div>
+      </AdminCard>
+
+      <!-- ── Re-deploy ── -->
+      <AdminCard title="مستقرسازی مجدد ربات">
+        <p class="text-sm opacity-60 mb-3">اگر ربات از کار افتاده است، می‌توانید آن را مجدداً مستقرسازی کنید.</p>
+        <button class="btn btn-warning" @click="showRedeploy = !showRedeploy">
+          {{ showRedeploy ? 'انصراف' : 'مستقرسازی مجدد' }}
+        </button>
+        <div v-if="showRedeploy" class="mt-3 space-y-3">
+          <AdminUiText label="توکن API ابری" type="password" v-model="redeployForm.cloudflare_api_token" placeholder="توکن API ابری" />
+          <AdminUiText label="شناسه حساب ابری" v-model="redeployForm.cloudflare_account_id" placeholder="شناسه حساب ابری" />
+          <button class="btn btn-primary" :disabled="isRedeploying" @click="redeployBot">
+            {{ isRedeploying ? 'در حال مستقرسازی...' : 'مستقرسازی' }}
+          </button>
         </div>
       </AdminCard>
 

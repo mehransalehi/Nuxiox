@@ -15,15 +15,16 @@ const form = reactive({
   username: '',
   email: '',
   password: '',
-  bot_url: '',
-  bot_token: '',
-  cf_token: '',
+  cloudflare_api_token: '',
+  openrouter_key: '',
+  cloudflare_account_id: '',
   instagram_account_id: '',
   instagram_user_id: '',
   instagram_page_id: '',
 })
 const isSubmitting = ref(false)
-const autoFetch = ref(true)
+const isDeploying = ref(false)
+const deployResult = ref<{bot_url?: string; worker_name?: string} | null>(null)
 const connectingInstagram = ref<number | null>(null)
 
 // Search
@@ -41,14 +42,15 @@ function resetForm() {
   form.username = ''
   form.email = ''
   form.password = ''
-  form.bot_url = ''
-  form.bot_token = ''
-  form.cf_token = ''
+  form.cloudflare_api_token = ''
+  form.openrouter_key = ''
+  form.cloudflare_account_id = ''
   form.instagram_account_id = ''
   form.instagram_user_id = ''
   form.instagram_page_id = ''
   editingUser.value = null
   showForm.value = false
+  deployResult.value = null
 }
 
 function openCreate() {
@@ -61,9 +63,9 @@ function openEdit(user: any) {
   form.username = user.username
   form.email = user.email
   form.password = ''
-  form.bot_url = user.bot_url || ''
-  form.bot_token = user.bot_token || ''
-  form.cf_token = user.cf_token || ''
+  form.cloudflare_api_token = ''
+  form.openrouter_key = ''
+  form.cloudflare_account_id = ''
   form.instagram_account_id = user.instagram_account_id || ''
   form.instagram_user_id = user.instagram_user_id || ''
   form.instagram_page_id = user.instagram_page_id || ''
@@ -78,15 +80,11 @@ async function save() {
       const body: Record<string, any> = {
         username: form.username,
         email: form.email,
-        bot_url: form.bot_url,
-        bot_token: form.bot_token,
         instagram_account_id: form.instagram_account_id || undefined,
         instagram_user_id: form.instagram_user_id || undefined,
         instagram_page_id: form.instagram_page_id || undefined,
       }
       if (form.password) body.password = form.password
-      if (form.cf_token) body.cf_token = form.cf_token
-      if (autoFetch.value) body.auto_fetch = 'true'
       await $fetch(`/api/admin/users/${editingUser.value.id}`, {
         method: 'PUT',
         body,
@@ -99,10 +97,6 @@ async function save() {
           username: form.username,
           email: form.email,
           password: form.password,
-          bot_url: form.bot_url || undefined,
-          bot_token: form.bot_token || undefined,
-          auto_fetch: autoFetch.value || undefined,
-          cf_token: form.cf_token || undefined,
         },
       })
       toastStore.push('کاربر با موفقیت ایجاد شد', 'success')
@@ -113,6 +107,64 @@ async function save() {
     toastStore.showZodError(error)
   } finally {
     isSubmitting.value = false
+  }
+}
+
+// Deployment status helpers
+function deploymentBadge(status: string | null | undefined) {
+  if (status === 'active') return 'badge-success'
+  if (status === 'pending') return 'badge-warning'
+  if (status === 'failed') return 'badge-error'
+  return 'badge-ghost'
+}
+function deploymentLabel(status: string | null | undefined) {
+  if (status === 'active') return 'فعال'
+  if (status === 'pending') return 'در انتظار'
+  if (status === 'failed') return 'خطا'
+  return 'مستقرسازی نشده'
+}
+
+async function deployUser() {
+  if (isDeploying.value || !form.cloudflare_api_token) return
+  isDeploying.value = true
+  deployResult.value = null
+
+  let userId: number | null = editingUser.value?.id ?? null
+
+  try {
+    if (!userId) {
+      const created: any = await $fetch('/api/admin/users', {
+        method: 'POST',
+        body: {
+          username: form.username,
+          email: form.email,
+          password: form.password,
+        },
+      })
+      userId = created.id || created.user?.id
+      if (!userId) throw new Error('شناسه کاربر یافت نشد')
+    }
+
+    const res: any = await $fetch(`/api/admin/users/${userId}/deploy`, {
+      method: 'POST',
+      body: {
+        cloudflare_api_token: form.cloudflare_api_token,
+        cloudflare_account_id: form.cloudflare_account_id,
+        openrouter_key: form.openrouter_key || undefined,
+      },
+    })
+
+    deployResult.value = {
+      bot_url: res.bot_url,
+      worker_name: res.worker_name,
+    }
+    toastStore.push('ربات با موفقیت مستقرسازی شد', 'success')
+    await refresh()
+  } catch (error: any) {
+    toastStore.showZodError(error)
+    deployResult.value = null
+  } finally {
+    isDeploying.value = false
   }
 }
 
@@ -155,13 +207,40 @@ async function connectInstagram(userId: number) {
           type="password"
           v-model="form.password"
         />
-        <AdminUiText label="آدرس بات" v-model="form.bot_url" placeholder="https://asahoo-bot.workers.dev" />
-        <label class="flex items-center gap-2 mt-2">
-          <input type="checkbox" v-model="autoFetch" class="checkbox checkbox-primary" />
-          <span class="text-sm">دریافت خودکار توکن</span>
-        </label>
-        <AdminUiText label="توکن بات" v-model="form.bot_token" placeholder="API token" />
-        <AdminUiText label="توکن ابری" type="password" v-model="form.cf_token" placeholder="Cloudflare API token (اختیاری)" />
+
+        <!-- Deploy section: only on create form -->
+        <template v-if="!editingUser">
+          <div class="divider text-sm opacity-60 mt-4">مستقرسازی ربات</div>
+          <template v-if="!deployResult">
+            <AdminUiText label="توکن API ابری" type="password" v-model="form.cloudflare_api_token" placeholder="توکن API ابری" />
+            <AdminUiText label="کلید API OpenRouter" type="password" v-model="form.openrouter_key" placeholder="اختیاری — می‌توان بعداً تنظیم کرد" />
+            <AdminUiText label="شناسه حساب ابری" v-model="form.cloudflare_account_id" placeholder="شناسه حساب ابری" />
+            <div class="flex gap-2 mt-2">
+              <button class="btn btn-primary" :disabled="isDeploying || !form.cloudflare_api_token" @click="deployUser">
+                {{ isDeploying ? 'در حال مستقرسازی...' : 'مستقرسازی ربات' }}
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <div class="flex items-center gap-3 mt-2 p-3 bg-green-50 rounded">
+              <span class="badge badge-success">Deployed ✓</span>
+              <span class="font-mono text-sm" dir="ltr">{{ deployResult.bot_url }}</span>
+              <span v-if="deployResult.worker_name" class="text-xs opacity-60">({{ deployResult.worker_name }})</span>
+            </div>
+          </template>
+        </template>
+
+        <!-- On edit form: show existing bot info read-only -->
+        <template v-if="editingUser && editingUser.bot_url">
+          <div class="divider text-sm opacity-60 mt-4">اطلاعات ربات</div>
+          <div class="flex items-center gap-3 mt-2 p-3 bg-base-200 rounded">
+            <span class="font-mono text-sm" dir="ltr">{{ editingUser.bot_url }}</span>
+            <span class="badge" :class="deploymentBadge(editingUser.deployment_status)">
+              {{ deploymentLabel(editingUser.deployment_status) }}
+            </span>
+          </div>
+        </template>
+
         <div class="divider text-sm opacity-60 mt-4">اینستاگرام</div>
         <AdminUiText label="شناسه حساب اینستاگرام" v-model="form.instagram_account_id" placeholder="BoxAPI account_id (UUID)" />
         <AdminUiText label="شناسه کاربر اینستاگرام" v-model="form.instagram_user_id" placeholder="Instagram user ID" />
@@ -203,7 +282,7 @@ async function connectInstagram(userId: number) {
                 <th>شناسه</th>
                 <th>نام کاربری</th>
                 <th>ایمیل</th>
-                <th>بات</th>
+                <th>وضعیت مستقرسازی</th>
                 <th>اینستاگرام</th>
                 <th>تاریخ ایجاد</th>
                 <th>عملیات</th>
@@ -215,8 +294,9 @@ async function connectInstagram(userId: number) {
                 <td>{{ user.username }}</td>
                 <td>{{ user.email }}</td>
                 <td>
-                  <span v-if="user.bot_url" class="badge badge-success badge-sm">فعال</span>
-                  <span v-else class="badge badge-ghost badge-sm">غیرفعال</span>
+                  <span class="badge badge-sm" :class="deploymentBadge(user.deployment_status)">
+                    {{ deploymentLabel(user.deployment_status) }}
+                  </span>
                 </td>
                 <td>
                   <span v-if="user.instagram_account_id" class="badge badge-success badge-sm">

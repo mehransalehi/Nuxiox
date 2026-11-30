@@ -33,15 +33,15 @@ export default defineEventHandler(async (event) => {
     const db = useDb(event)
     const [botConfig] = await db.select({
       bot_url: userData.bot_url,
-      bot_token: userData.bot_token,
+      user_api_key: userData.user_api_key,
     }).from(userData).where(eq(userData.user_id, session.user.id)).limit(1)
 
-    if (!botConfig || !botConfig.bot_url || !botConfig.bot_token) {
+    if (!botConfig || !botConfig.bot_url || !botConfig.user_api_key) {
       throw createError({ statusCode: 503, statusMessage: 'اعتبارنامه ربات پیکربندی نشده است. با مدیر تماس بگیرید.' })
     }
 
     const botUrl = botConfig.bot_url.replace(/\/+$/, '')
-    const botToken = botConfig.bot_token
+    const userApiKey = botConfig.user_api_key
 
     // 3. Extract slug from route params — for [...slug] this captures everything after /api/user/
     const slug = getRouterParam(event, 'slug') || ''
@@ -60,7 +60,7 @@ export default defineEventHandler(async (event) => {
 
     const method = event.method
     const headers: Record<string, string> = {
-      'X-Admin-Key': botToken,
+      'X-User-Key': userApiKey,
     }
 
     // Forward request body for mutating methods

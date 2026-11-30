@@ -13,6 +13,7 @@ interface Reservation {
   phone: string
   service: string
   preferred_time: string
+  notes: string
   status: string
   created_at: string
 }
@@ -89,12 +90,16 @@ function goToPage(p: number) {
 
 function formatDate(dateStr: string): string {
   if (!dateStr) return '—'
-  return new Date(dateStr).toLocaleDateString('fa-IR')
+  const d = new Date(dateStr)
+  if (isNaN(d.getTime())) return dateStr
+  return d.toLocaleDateString('fa-IR')
 }
 
 function formatTime(dateStr: string): string {
   if (!dateStr) return '—'
-  return new Date(dateStr).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+  const d = new Date(dateStr)
+  if (isNaN(d.getTime())) return dateStr
+  return d.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
 }
 
 function resetFilters() {
@@ -224,6 +229,10 @@ function resetFilters() {
                       <span class="badge" :class="statusBadgeClass[row.status] || 'badge-ghost'">
                         {{ statusLabels[row.status] || row.status }}
                       </span>
+                    </div>
+                    <div>
+                      <span class="text-xs opacity-60">یادداشت: </span>
+                      <span>{{ row.notes || '—' }}</span>
                     </div>
                     <div>
                       <span class="text-xs opacity-60">تاریخ ثبت: </span>
