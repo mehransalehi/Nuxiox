@@ -49,6 +49,7 @@ const sections = computed(() => [
       { to: '/admin/custom-links', label: 'Custom Links', icon: 'fa-solid fa-link' },
       { to: '/admin/contact-messages', label: $t('admin.sidebar.contactMessages'), icon: 'fa-solid fa-envelope' },
       { to: '/admin/users', label: 'Users', icon: 'fa-solid fa-users' },
+      { to: '/admin/knowledge/import', label: 'ورود اطلاعات', icon: 'fa-solid fa-upload' },
       { to: '/admin/i18n', label: $t('admin.sidebar.i18n'), icon: 'fa-solid fa-language' },
     ],
   },
