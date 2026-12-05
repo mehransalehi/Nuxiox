@@ -48,7 +48,7 @@ export default defineEventHandler(async (event) => {
 
     // Map dashboard API paths to bot API paths
     // The bot serves profile at /api/business/profile, not /api/profile
-    const apiPath = slug === 'profile' ? 'business/profile' : slug
+    const apiPath = slug === 'profile' ? 'business/profile' : slug === 'import' ? 'bot/import' : slug
 
     // Forward query params
     const query = getQuery(event) as Record<string, string>

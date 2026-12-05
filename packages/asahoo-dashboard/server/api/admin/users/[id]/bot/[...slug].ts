@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
     const slug = getRouterParam(event, 'slug') || ''
 
     // Map dashboard API paths to bot API paths
-    const apiPath = slug === 'profile' ? 'business/profile' : slug
+    const apiPath = slug === 'profile' ? 'business/profile' : slug === 'import' ? 'bot/import' : slug
 
     // Forward query params
     const query = getQuery(event) as Record<string, string>
