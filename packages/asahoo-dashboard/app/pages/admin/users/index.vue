@@ -163,6 +163,23 @@ async function save() {
   }
 }
 
+const connectingInstagram = ref<number | null>(null)
+
+async function connectInstagram(userId: number) {
+  connectingInstagram.value = userId
+  try {
+    const res: any = await $fetch(`/api/admin/instagram/auth-url?user_id=${userId}`)
+    if (res.url) {
+      window.open(res.url, '_blank', 'noopener,noreferrer')
+      toastStore.push('لینک اتصال اینستاگرام در تب جدید باز شد', 'success')
+    }
+  } catch (error: any) {
+    toastStore.push(error?.data?.message || error?.message || 'خطا در دریافت لینک اتصال', 'error')
+  } finally {
+    connectingInstagram.value = null
+  }
+}
+
 async function remove(id: number) {
   const user = searchResults.value.find((u: any) => u.id === id)
   const name = user?.username || `#${id}`
@@ -304,6 +321,14 @@ async function remove(id: number) {
                     <button class="btn btn-xs" @click="openEdit(user)">
                       <i class="fa-solid fa-pen" />
                       ویرایش
+                    </button>
+                    <button
+                      class="btn btn-xs btn-info"
+                      :disabled="connectingInstagram === user.id"
+                      @click="connectInstagram(user.id)"
+                    >
+                      <i class="fa-brands fa-instagram" />
+                      {{ connectingInstagram === user.id ? '...' : 'اتصال اینستاگرام' }}
                     </button>
                     <button class="btn btn-xs btn-error" @click="remove(user.id)">
                       <i class="fa-solid fa-trash" />
