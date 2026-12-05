@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
   const passwordHash = await bcrypt.hash(body.password, 10)
 
   // Insert user (D1 RETURNING is unreliable — query back after insert)
-  await (db.insert(users) as any).values({
+  await db.insert(users).values({
     username: body.username,
     email: body.email,
     password_hash: passwordHash,
@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Insert minimal user_data row — bot credentials set later via deploy endpoint
-  await (db.insert(userData) as any).values({
+  await db.insert(userData).values({
     user_id: user.id,
   })
 
