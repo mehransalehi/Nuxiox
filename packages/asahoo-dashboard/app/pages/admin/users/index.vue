@@ -17,7 +17,6 @@ const form = reactive({
   password: '',
   cloudflare_api_token: '',
   openrouter_key: '',
-  cloudflare_account_id: '',
 })
 const isSubmitting = ref(false)
 const isDeploying = ref(false)
@@ -40,7 +39,6 @@ function resetForm() {
   form.password = ''
   form.cloudflare_api_token = ''
   form.openrouter_key = ''
-  form.cloudflare_account_id = ''
   editingUser.value = null
   showForm.value = false
   deployResult.value = null
@@ -58,7 +56,6 @@ function openEdit(user: any) {
   form.password = ''
   form.cloudflare_api_token = ''
   form.openrouter_key = ''
-  form.cloudflare_account_id = ''
   showForm.value = true
 }
 
@@ -186,7 +183,6 @@ async function remove(id: number) {
           <template v-if="!deployResult">
             <AdminUiText label="توکن API ابری" type="password" v-model="form.cloudflare_api_token" placeholder="توکن API ابری" />
             <AdminUiText label="کلید API OpenRouter" type="password" v-model="form.openrouter_key" placeholder="اختیاری — می‌توان بعداً تنظیم کرد" />
-            <AdminUiText label="شناسه حساب ابری" v-model="form.cloudflare_account_id" placeholder="شناسه حساب ابری" />
             <div class="flex gap-2 mt-2">
               <button class="btn btn-primary" :disabled="isDeploying || !form.cloudflare_api_token" @click="deployUser">
                 {{ isDeploying ? 'در حال مستقرسازی...' : 'مستقرسازی ربات' }}

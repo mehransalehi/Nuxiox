@@ -261,7 +261,6 @@ const showRedeploy = ref(false)
 const isRedeploying = ref(false)
 const redeployForm = reactive({
   cloudflare_api_token: '',
-  cloudflare_account_id: '',
 })
 
 async function redeployBot() {
@@ -272,13 +271,11 @@ async function redeployBot() {
       method: 'POST',
       body: {
         cloudflare_api_token: redeployForm.cloudflare_api_token,
-        cloudflare_account_id: redeployForm.cloudflare_account_id,
       },
     })
     toastStore.push('ربات با موفقیت مجدداً مستقرسازی شد', 'success')
     showRedeploy.value = false
     redeployForm.cloudflare_api_token = ''
-    redeployForm.cloudflare_account_id = ''
   } catch (error: any) {
     toastStore.showZodError(error)
   } finally {
@@ -498,7 +495,6 @@ async function redeployBot() {
         </button>
         <div v-if="showRedeploy" class="mt-3 space-y-3">
           <AdminUiText label="توکن API ابری" type="password" v-model="redeployForm.cloudflare_api_token" placeholder="توکن API ابری" />
-          <AdminUiText label="شناسه حساب ابری" v-model="redeployForm.cloudflare_account_id" placeholder="شناسه حساب ابری" />
           <button class="btn btn-primary" :disabled="isRedeploying" @click="redeployBot">
             {{ isRedeploying ? 'در حال مستقرسازی...' : 'مستقرسازی' }}
           </button>

@@ -28,9 +28,26 @@ export default defineEventHandler(async (event) => {
 
   const body = await readBody(event)
 
-  if (!body || !body.cloudflare_api_token || !body.cloudflare_account_id) {
-    throw createError({ statusCode: 400, message: 'cloudflare_api_token and cloudflare_account_id are required' })
+  if (!body || !body.cloudflare_api_token) {
+    throw createError({ statusCode: 400, message: 'cloudflare_api_token is required' })
   }
+
+  // Derive account ID from the Cloudflare API token
+  const cfResp = await fetch('https://api.cloudflare.com/client/v4/accounts', {
+    headers: {
+      'Authorization': `Bearer ${body.cloudflare_api_token}`,
+      'Content-Type': 'application/json',
+    },
+  })
+  if (!cfResp.ok) {
+    throw createError({ statusCode: 400, message: 'Cloudflare API token نامعتبر است یا دسترسی کافی ندارد' })
+  }
+  const cfData: any = await cfResp.json()
+  const accounts = cfData?.result
+  if (!accounts || accounts.length === 0) {
+    throw createError({ statusCode: 400, message: 'برای این توکن هیچ حسابی یافت نشد' })
+  }
+  const cloudflareAccountId = accounts[0].id
 
   const db = useDb(event)
 
@@ -97,7 +114,7 @@ export default defineEventHandler(async (event) => {
           worker_name: workerName,
           openrouter_key: body.openrouter_key || '',
           cloudflare_api_token: body.cloudflare_api_token,
-          cloudflare_account_id: body.cloudflare_account_id,
+          cloudflare_account_id: cloudflareAccountId,
           callback_url: callbackUrl,
           callback_secret: callbackSecret,
           admin_api_key: adminApiKey,
