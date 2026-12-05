@@ -164,9 +164,28 @@ async function save() {
 }
 
 async function remove(id: number) {
-  if (!confirm('آیا از حذف این کاربر اطمینان دارید؟')) return
+  const user = searchResults.value.find((u: any) => u.id === id)
+  const name = user?.username || `#${id}`
+  if (!confirm(`آیا از حذف کاربر ${name} اطمینان دارید؟`)) return
+
+  // Ask about Cloudflare cleanup if the user has a deployment
+  let cleanupCf = false
+  let cfAccountId = ''
+  if (user?.deployment_id) {
+    // Deployment exists — ask about cleanup
+    cleanupCf = confirm('آیا می‌خواهید ربات و دیتابیس ابری مربوط به این کاربر نیز حذف شود؟')
+    if (cleanupCf) {
+      cfAccountId = prompt('شناسه حساب ابری را وارد کنید:') || ''
+    }
+  }
+
   try {
-    await $fetch(`/api/admin/users/${id}`, { method: 'DELETE' })
+    const body: Record<string, any> = {}
+    if (cleanupCf && cfAccountId) {
+      body.cleanup_cloudflare = true
+      body.cloudflare_account_id = cfAccountId
+    }
+    await $fetch(`/api/admin/users/${id}`, { method: 'DELETE', body })
     toastStore.push('کاربر با موفقیت حذف شد', 'success')
     await refresh()
   } catch (error: any) {

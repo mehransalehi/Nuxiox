@@ -63,10 +63,11 @@ export default defineEventHandler(async (event) => {
   }
 
   // --- Generate secrets ---
-  const adminApiKey = generateKey()
-  const userApiKey = generateKey()
-  const workerName = sanitizeName(body.worker_name || `user-${id}-asahoo-bot`)
-  const d1DatabaseName = sanitizeName(body.d1_database_name || `user-${id}-asahoo-db`)
+  const adminApiKey = existing.bot_token || generateKey()
+  const userApiKey = existing.user_api_key || generateKey()
+  // On redeploy, preserve existing worker_name and DB name
+  const workerName = body.worker_name || existing.deployment_id || sanitizeName(`user-${id}-asahoo-bot`)
+  const d1DatabaseName = body.d1_database_name || (existing.deployment_id ? `${existing.deployment_id.replace(/-bot$/, '')}-db` : sanitizeName(`user-${id}-asahoo-db`))
 
   // --- Read environment config ---
   // Required env vars:
