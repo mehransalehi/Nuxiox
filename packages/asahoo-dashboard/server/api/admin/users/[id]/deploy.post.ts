@@ -11,11 +11,11 @@ function generateKey(): string {
 }
 
 /**
- * Generate a 4-character hex suffix for unique worker names.
+ * Sanitize a string for use as a Cloudflare Worker name.
+ * Lowercase, hyphens only, no special chars.
  */
-function randomSuffix(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(2))
-  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('')
+function sanitizeName(input: string): string {
+  return input.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
 }
 
 export default defineEventHandler(async (event) => {
@@ -65,7 +65,8 @@ export default defineEventHandler(async (event) => {
   // --- Generate secrets ---
   const adminApiKey = generateKey()
   const userApiKey = generateKey()
-  const workerName = `asahoo-bot-${id}-${randomSuffix()}`
+  const workerName = sanitizeName(body.worker_name || `user-${id}-asahoo-bot`)
+  const d1DatabaseName = sanitizeName(body.d1_database_name || `user-${id}-asahoo-db`)
 
   // --- Read environment config ---
   // Required env vars:
@@ -112,6 +113,7 @@ export default defineEventHandler(async (event) => {
         ref: 'main',
         inputs: {
           worker_name: workerName,
+          d1_database_name: d1DatabaseName,
           openrouter_key: body.openrouter_key || '',
           cloudflare_api_token: body.cloudflare_api_token,
           cloudflare_account_id: cloudflareAccountId,

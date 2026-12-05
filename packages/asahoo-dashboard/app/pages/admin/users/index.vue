@@ -18,6 +18,10 @@ const form = reactive({
   cloudflare_api_token: '',
   openrouter_key: '',
 })
+function sanitizeName(input: string): string {
+  return input.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+}
+
 const isSubmitting = ref(false)
 const isDeploying = ref(false)
 const deployResult = ref<{bot_url?: string; worker_name?: string} | null>(null)
@@ -59,37 +63,64 @@ function openEdit(user: any) {
   showForm.value = true
 }
 
-async function save() {
-  if (isSubmitting.value) return
-  isSubmitting.value = true
+async function deployUser() {
+  if (isDeploying.value || isSubmitting.value) return
+  if (!form.username || !form.email || !form.password || !form.cloudflare_api_token) {
+    toastStore.push('نام کاربری، ایمیل، رمز عبور و توکن API ابری الزامی است', 'error')
+    return
+  }
+  if (form.password.length < 8) {
+    toastStore.push('رمز عبور باید حداقل ۸ کاراکتر باشد', 'error')
+    return
+  }
+  isDeploying.value = true
+  deployResult.value = null
+
+  let userId: number | null = null
   try {
-    if (editingUser.value) {
-      const body: Record<string, any> = {
+    // 1. Create user first
+    isSubmitting.value = true
+    const created: any = await $fetch('/api/admin/users', {
+      method: 'POST',
+      body: {
         username: form.username,
         email: form.email,
-      }
-      if (form.password) body.password = form.password
-      await $fetch(`/api/admin/users/${editingUser.value.id}`, {
-        method: 'PUT',
-        body,
-      })
-      toastStore.push('کاربر با موفقیت به‌روزرسانی شد', 'success')
-    } else {
-      await $fetch('/api/admin/users', {
-        method: 'POST',
-        body: {
-          username: form.username,
-          email: form.email,
-          password: form.password,
-        },
-      })
-      toastStore.push('کاربر با موفقیت ایجاد شد', 'success')
+        password: form.password,
+      },
+    })
+    userId = created.id
+    if (!userId) throw new Error('شناسه کاربر یافت نشد')
+
+    // 2. Dispatch deploy
+    const workerName = sanitizeName(`${form.username}-asahoo-bot`)
+    const d1DbName = sanitizeName(`${form.username}-asahoo-db`)
+    const res: any = await $fetch(`/api/admin/users/${userId}/deploy`, {
+      method: 'POST',
+      body: {
+        cloudflare_api_token: form.cloudflare_api_token,
+        openrouter_key: form.openrouter_key || undefined,
+        worker_name: workerName,
+        d1_database_name: d1DbName,
+      },
+    })
+
+    deployResult.value = {
+      worker_name: res.deployment_id || workerName,
     }
+    toastStore.push('کاربر ایجاد شد و ربات در حال مستقرسازی...', 'success')
     resetForm()
     await refresh()
   } catch (error: any) {
-    toastStore.showZodError(error)
+    // If user was created but deploy failed, clean up
+    if (userId) {
+      try { await $fetch(`/api/admin/users/${userId}`, { method: 'DELETE' }) } catch {}
+      toastStore.push('مستقرسازی ربات ناموفق بود — کاربر حذف شد', 'error')
+    } else {
+      toastStore.showZodError(error)
+    }
+    deployResult.value = null
   } finally {
+    isDeploying.value = false
     isSubmitting.value = false
   }
 }
@@ -108,47 +139,27 @@ function deploymentLabel(status: string | null | undefined) {
   return 'مستقرسازی نشده'
 }
 
-async function deployUser() {
-  if (isDeploying.value || !form.cloudflare_api_token) return
-  isDeploying.value = true
-  deployResult.value = null
-
-  let userId: number | null = editingUser.value?.id ?? null
-
+// Edit user — only used when editingUser is set
+async function save() {
+  if (isSubmitting.value || !editingUser.value) return
+  isSubmitting.value = true
   try {
-    if (!userId) {
-      const created: any = await $fetch('/api/admin/users', {
-        method: 'POST',
-        body: {
-          username: form.username,
-          email: form.email,
-          password: form.password,
-        },
-      })
-      userId = created.id || created.user?.id
-      if (!userId) throw new Error('شناسه کاربر یافت نشد')
+    const body: Record<string, any> = {
+      username: form.username,
+      email: form.email,
     }
-
-    const res: any = await $fetch(`/api/admin/users/${userId}/deploy`, {
-      method: 'POST',
-      body: {
-        cloudflare_api_token: form.cloudflare_api_token,
-        cloudflare_account_id: form.cloudflare_account_id,
-        openrouter_key: form.openrouter_key || undefined,
-      },
+    if (form.password) body.password = form.password
+    await $fetch(`/api/admin/users/${editingUser.value.id}`, {
+      method: 'PUT',
+      body,
     })
-
-    deployResult.value = {
-      bot_url: res.bot_url,
-      worker_name: res.worker_name,
-    }
-    toastStore.push('ربات با موفقیت مستقرسازی شد', 'success')
+    toastStore.push('کاربر با موفقیت به‌روزرسانی شد', 'success')
+    resetForm()
     await refresh()
   } catch (error: any) {
     toastStore.showZodError(error)
-    deployResult.value = null
   } finally {
-    isDeploying.value = false
+    isSubmitting.value = false
   }
 }
 
@@ -209,12 +220,15 @@ async function remove(id: number) {
           </div>
         </template>
 
-        <div class="flex gap-2 mt-2">
-          <button class="btn btn-primary" :disabled="isSubmitting" @click="save">
-            {{ isSubmitting ? 'در حال ذخیره...' : 'ذخیره' }}
-          </button>
-          <button class="btn" @click="resetForm">انصراف</button>
-        </div>
+        <!-- Edit mode: save/cancel buttons -->
+        <template v-if="editingUser">
+          <div class="flex gap-2 mt-2">
+            <button class="btn btn-primary" :disabled="isSubmitting" @click="save">
+              {{ isSubmitting ? 'در حال ذخیره...' : 'ذخیره' }}
+            </button>
+            <button class="btn" @click="resetForm">انصراف</button>
+          </div>
+        </template>
       </AdminCard>
 
       <!-- Users List Card -->
