@@ -18,14 +18,10 @@ const form = reactive({
   cloudflare_api_token: '',
   openrouter_key: '',
   cloudflare_account_id: '',
-  instagram_account_id: '',
-  instagram_user_id: '',
-  instagram_page_id: '',
 })
 const isSubmitting = ref(false)
 const isDeploying = ref(false)
 const deployResult = ref<{bot_url?: string; worker_name?: string} | null>(null)
-const connectingInstagram = ref<number | null>(null)
 
 // Search
 const searchResults = computed(() => {
@@ -45,9 +41,6 @@ function resetForm() {
   form.cloudflare_api_token = ''
   form.openrouter_key = ''
   form.cloudflare_account_id = ''
-  form.instagram_account_id = ''
-  form.instagram_user_id = ''
-  form.instagram_page_id = ''
   editingUser.value = null
   showForm.value = false
   deployResult.value = null
@@ -66,9 +59,6 @@ function openEdit(user: any) {
   form.cloudflare_api_token = ''
   form.openrouter_key = ''
   form.cloudflare_account_id = ''
-  form.instagram_account_id = user.instagram_account_id || ''
-  form.instagram_user_id = user.instagram_user_id || ''
-  form.instagram_page_id = user.instagram_page_id || ''
   showForm.value = true
 }
 
@@ -80,9 +70,6 @@ async function save() {
       const body: Record<string, any> = {
         username: form.username,
         email: form.email,
-        instagram_account_id: form.instagram_account_id || undefined,
-        instagram_user_id: form.instagram_user_id || undefined,
-        instagram_page_id: form.instagram_page_id || undefined,
       }
       if (form.password) body.password = form.password
       await $fetch(`/api/admin/users/${editingUser.value.id}`, {
@@ -178,21 +165,6 @@ async function remove(id: number) {
     toastStore.push(error.message || 'خطا در حذف کاربر', 'error')
   }
 }
-
-async function connectInstagram(userId: number) {
-  connectingInstagram.value = userId
-  try {
-    const res: any = await $fetch(`/api/admin/instagram/auth-url?user_id=${userId}`)
-    if (res.url) {
-      window.open(res.url, '_blank', 'noopener,noreferrer')
-      toastStore.push('لینک اتصال اینستاگرام در تب جدید باز شد', 'success')
-    }
-  } catch (error: any) {
-    toastStore.push(error?.data?.message || error?.message || 'خطا در دریافت لینک اتصال', 'error')
-  } finally {
-    connectingInstagram.value = null
-  }
-}
 </script>
 
 <template>
@@ -241,10 +213,6 @@ async function connectInstagram(userId: number) {
           </div>
         </template>
 
-        <div class="divider text-sm opacity-60 mt-4">اینستاگرام</div>
-        <AdminUiText label="شناسه حساب اینستاگرام" v-model="form.instagram_account_id" placeholder="BoxAPI account_id (UUID)" />
-        <AdminUiText label="شناسه کاربر اینستاگرام" v-model="form.instagram_user_id" placeholder="Instagram user ID" />
-        <AdminUiText label="شناسه پیج" v-model="form.instagram_page_id" placeholder="Facebook Page ID" />
         <div class="flex gap-2 mt-2">
           <button class="btn btn-primary" :disabled="isSubmitting" @click="save">
             {{ isSubmitting ? 'در حال ذخیره...' : 'ذخیره' }}
@@ -283,7 +251,6 @@ async function connectInstagram(userId: number) {
                 <th>نام کاربری</th>
                 <th>ایمیل</th>
                 <th>وضعیت مستقرسازی</th>
-                <th>اینستاگرام</th>
                 <th>تاریخ ایجاد</th>
                 <th>عملیات</th>
               </tr>
@@ -298,12 +265,6 @@ async function connectInstagram(userId: number) {
                     {{ deploymentLabel(user.deployment_status) }}
                   </span>
                 </td>
-                <td>
-                  <span v-if="user.instagram_account_id" class="badge badge-success badge-sm">
-                    {{ user.instagram_user_id || 'متصل' }}
-                  </span>
-                  <span v-else class="badge badge-ghost badge-sm">غیرفعال</span>
-                </td>
                 <td>{{ new Date(user.created_at).toLocaleDateString('fa-IR') }}</td>
                 <td>
                   <div class="flex gap-2">
@@ -314,14 +275,6 @@ async function connectInstagram(userId: number) {
                     <button class="btn btn-xs" @click="openEdit(user)">
                       <i class="fa-solid fa-pen" />
                       ویرایش
-                    </button>
-                    <button
-                      class="btn btn-xs btn-info"
-                      :disabled="connectingInstagram === user.id"
-                      @click="connectInstagram(user.id)"
-                    >
-                      <i class="fa-brands fa-instagram" />
-                      {{ connectingInstagram === user.id ? '...' : 'اتصال اینستاگرام' }}
                     </button>
                     <button class="btn btn-xs btn-error" @click="remove(user.id)">
                       <i class="fa-solid fa-trash" />
