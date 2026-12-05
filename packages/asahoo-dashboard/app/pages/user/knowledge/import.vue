@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useToastStore } from '~~/packages/base/app/stores/toast'
-definePageMeta({ middleware: ['authenticated'], layout: 'user' })
+definePageMeta({ middleware: 'user-auth', layout: 'user' })
 
 useHead(() => ({ title: 'ورود اطلاعات' }))
 
