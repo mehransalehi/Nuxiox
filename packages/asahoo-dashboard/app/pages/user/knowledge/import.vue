@@ -38,17 +38,82 @@ async function importKnowledge() {
       </p>
 
       <details class="mb-3">
-        <summary class="cursor-pointer font-bold">راهنمای فرمت</summary>
-        <pre class="p-3 bg-base-200 rounded text-xs overflow-x-auto" dir="ltr"># Knowledge Import
+        <summary class="cursor-pointer font-bold">راهنمای فرمت (برای ارسال به مدل هوش مصنوعی)</summary>
+        <div class="p-3 bg-base-200 rounded text-xs overflow-x-auto" dir="ltr">
+          <p class="font-bold mb-2">این پرامپت را به یک مدل هوش مصنوعی بدهید تا اطلاعات شما را به فرمت مناسب تبدیل کند:</p>
+          <pre class="mt-2 whitespace-pre-wrap">I have business knowledge data that needs to be organized into a structured format for import into a knowledge base system. Please convert my information into the exact Markdown format below.
+
+## Format Specification
+
+The format has three sections: Types, Records, and Relations.
+
+### 1. Types (knowledge categories)
+Each type represents a category of information:
+```markdown
+## Types
+- **category_name**: Brief description of this category
+```
+
+### 2. Records (knowledge entries)
+Each record is a specific piece of knowledge belonging to a type. Use `## Records: category_name` as the heading. After the description, add structured fields as pipe-separated `key: value` pairs. Use a `json` field for complex nested data:
+```markdown
+## Records: category_name
+- **Title**: Description | phone: value | address: value
+- **Another Title**: Description | json: {"field1": "value1", "field2": "value2"}
+```
+
+### 3. Relations (connections between records)
+Link records together with a relation type:
+```markdown
+## Relations
+- Source Title → Target Title: relation_type
+```
+
+## Rules
+- Types MUST be defined BEFORE their records
+- Record titles must be unique
+- Relations reference record titles (they are matched automatically)
+- Valid relation types: performs, located_at, belongs_to, related_to, works_at, offers
+- For JSON data, use the `json:` key with valid JSON string
+- Empty fields can be omitted
+
+## Example
+
+```markdown
+# Knowledge Import
 
 ## Types
-- **name**: description
+- **doctor**: Medical professionals and specialists
+- **service**: Medical and dental services offered
+- **location**: Clinic and office locations
+- **policy**: Office policies and guidelines
 
-## Records: type_name
-- **title**: description | key: value
+## Records: doctor
+- **Dr. Ahmad Rezai**: General dentist with 10 years experience | phone: 021-12345678 | json: {"specialties": ["general dentistry", "cosmetic"], "education": "Tehran University", "languages": ["Persian", "English"]}
+- **Dr. Sara Mohammadi**: Orthodontist specialist | phone: 021-87654321 | json: {"specialties": ["orthodontics", "braces"], "education": "Shiraz University", "languages": ["Persian"]}
+
+## Records: service
+- **Teeth Cleaning**: Professional dental cleaning including scaling and polishing | price: 500,000 IRR | duration: 45 min | json: {"category": "preventive", "requires_doctor": true}
+- **Root Canal**: Endodontic treatment for infected teeth | price: 2,000,000 IRR | duration: 90 min | json: {"category": "restorative", "requires_doctor": true}
+
+## Records: location
+- **Main Clinic Downtown**: Primary clinic location | address: 123 Main Street, Tehran | phone: 021-12345678 | hours: Sat-Wed 9 AM - 5 PM | json: {"parking": true, "wheelchair_access": true}
+
+## Records: policy
+- **Cancellation Policy**: Appointments must be cancelled 24 hours in advance | json: {"penalty": "50% fee for no-show", "grace_period_minutes": 15}
 
 ## Relations
-- source → target: relation_type</pre>
+- Dr. Ahmad Rezai → Teeth Cleaning: performs
+- Dr. Sara Mohammadi → Root Canal: performs
+- Dr. Ahmad Rezai → Main Clinic Downtown: works_at
+- Teeth Cleaning → Main Clinic Downtown: located_at
+```
+
+Now here is my raw information. Please convert it into the format above:
+
+[RAW INFORMATION HERE]
+</pre>
+        </div>
       </details>
 
       <AdminUiTextarea
