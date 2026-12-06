@@ -35,3 +35,6 @@ tailscale-state
 
 # Temp test scripts from development
 scripts/tmp-*
+
+# Theme layers (managed separately)
+packages/themes/
