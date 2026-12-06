@@ -1,3 +1,4 @@
+import { getHeader, readRawBody } from 'h3'
 import { users, userData } from '~~/server/database/schema.gen'
 import { eq } from 'drizzle-orm'
 import { getCloudflareEnv } from '~~/server/utils/cloudflare'
@@ -65,6 +66,36 @@ export default defineEventHandler(async (event) => {
 
     // Forward request body for mutating methods
     if (method === 'POST' || method === 'PUT' || method === 'PATCH') {
+      const reqContentType = getHeader(event, 'content-type') || 'application/json'
+      const isTextPlain = reqContentType.includes('text/plain')
+
+      if (isTextPlain) {
+        // For text/plain, forward the raw body without JSON wrapping
+        const rawBody = await readRawBody(event)
+        const response = await callBot(targetUrl, {
+          method,
+          headers: {
+            ...headers,
+            'Content-Type': 'text/plain',
+          },
+          body: rawBody || undefined,
+        }, event)
+
+        if (!response.ok) {
+          const errorText = await response.text()
+          throw createError({
+            statusCode: 502,
+            statusMessage: errorText || 'خطا از سمت ربات',
+          })
+        }
+
+        const resContentType = response.headers.get('content-type') || ''
+        if (resContentType.includes('application/json')) {
+          return await response.json()
+        }
+        return await response.text()
+      }
+
       const body = await readBody(event)
       const response = await callBot(targetUrl, {
         method,
