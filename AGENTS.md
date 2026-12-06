@@ -98,11 +98,9 @@ Each theme provides section components, layouts, pages, and i18n messages:
 
 | Theme | Path | Features |
 |-------|------|----------|
-| **dentalis** (active) | `packages/themes/dentalis/` | Full sections: TheHero, TheServices, TheBlog, TheTestimonials, TheTeam, TheContact, TheFooter, TheNavbar. Three.js particle background. Uses `The*` component naming. |
-| **dentist** | `packages/themes/dentist/` | Full sections: Hero, About, Services, Blog, Testimonials, Why Us, Results, Technology, Contact, Colleagues |
-| **kids** | `packages/themes/kids/` | Same section structure as dentist. Child-friendly styling with Fredoka/Nunito fonts. |
-| **denti** | `packages/themes/denti/` | Lighter profile, extends base only (no database layer) |
-| **denti-one** | `packages/themes/denti-one/` | Alternative styling, extends base only (no database layer) |
+| **healiva** (active) | `packages/themes/healiva/` | Dental clinic theme converted from `../theme/home-demo-1.html`: RTL-first, teal/slate palette, CMS-driven services/doctors/testimonials/blog with demo fallbacks, effects library. Sections: Navbar, Hero, About, Services, ReservationAd, Roadmap, Doctors, WhyUs, Technology, Testimonials, Booking, Blog, Faq, Footer, Separator. |
+| **mim-beauty** | `packages/themes/mim-beauty/` | Luxury hair colourist / beauty boutique, Lalezar typography, booking + image modals. |
+| **dentist**, **kids**, **kids-dental**, **kidsmile-dental-care**, **kinker**, **kindergarten-website-&-theme** | `packages/themes/<name>/` | Earlier dental / kids / kindergarten themes kept for reference; not active. |
 
 To switch themes, change the `extends` in `nuxt.config.ts` root file.
 
@@ -362,11 +360,11 @@ From `packages/base/app/components/admin/`:
 ## Nuxt Config Details
 
 ### Root `nuxt.config.ts`
-- **Extends**: `./packages/themes/dentalis`
+- **Extends**: `./packages/themes/healiva`
 - **Watch**: `['packages/**/*']`
 - **Modules**: `nitro-cloudflare-dev`, `nuxt-auth-utils`, `@pinia/nuxt`, `@nuxt/image`, `@nuxtjs/i18n`
 - **CSS**: Tailwind v4 via `@tailwindcss/vite`
-- **i18n**: defaultLocale: 'en', prefix_except_default, locales: en, fa, ar
+- **i18n**: defaultLocale: 'fa', prefix_except_default, locales: en, fa, ar
 
 ### `packages/base/nuxt.config.ts`
 - Modules: `@nuxtjs/i18n` (locales only)
@@ -448,7 +446,8 @@ SiteSettings = {
 - The base layer's `packages/base/server/database/schema.ts` is NOT the same as `packages/databases/{cloudflare,normal}/server/database/schema.gen.ts` — the latter is the active one
 - The root `server/database/schema.gen.ts` is the one that ALL API routes import via `~~/server/database/schema.gen`
 - When adding a new entity to `definitions.ts`, don't forget to add it to `ALL_ENTITIES` array
-- RTL is handled through Tailwind variants, not CSS flips — check `packages/base/tailwind.config.ts` for `rtl:` and `ltr:` variants
+- **Tailwind v4 palette tokens**: `@theme` only works inside the stylesheet tree that imports Tailwind (`app/assets/css/main.css`). That file maps `--color-{primary,surface,secondary,accent,danger,info}-*` to `--hx-*` slots; a theme supplies the values in its own `app/assets/theme.css`. Putting `@theme` in a theme CSS file alone generates no utilities.
+- **RTL text alignment**: For themes supporting both RTL (fa/ar) and LTR (en), use `text-start` (right in RTL, left in LTR) for body text, headings, and descriptions — NOT `text-end` which flips to left-aligned in RTL. `text-end` is only correct for things that should appear at the "end" of the reading direction (e.g., action arrows in card footers). The original HTML template used `text-right` throughout; during conversion replace with `text-start`.
 - The `packages/themes/dentist/nuxt.config.ts` has BOTH MySQL and Cloudflare configs commented — the currently uncommented one is active
 - The `packages/themes/dentalis/app.config.ts` imports `./app/i18n/messages` but the actual i18n messages are in `packages/base/i18n/locales/` — this import may need fixing
 - The generated schema files in `packages/databases/cloudflare/server/database/schema.ts` still reference `'../../layers/base/server/database/definitions'` in their layer source comment — this is cosmetic and doesn't affect functionality

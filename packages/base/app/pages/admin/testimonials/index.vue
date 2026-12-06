@@ -43,7 +43,7 @@ const remove = async (id: number, locale: string) => { await $fetch(`/api/admin/
             <AdminCard :title="$t('admin.modules.colleagues')">
                 <div v-for="item in data" :key="item.id" class="flex items-center justify-between rounded border p-2">
                     <div>
-                        <p class="font-medium">{{ item.name }}</p>
+                        <p class="font-medium">{{ `${item.name} (${item.locale})` }}</p>
                         <p class="text-xs opacity-70">{{ item.content }}</p>
                     </div>
                     <div class="flex gap-2"><button class="btn btn-xs" @click="edit(item)">{{ $t('common.edit')

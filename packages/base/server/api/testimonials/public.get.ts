@@ -1,15 +1,12 @@
-import { desc, eq, and } from "drizzle-orm";
-import {
-  testimonials,
-  testimonialsLocales,
-} from "~~/server/database/schema.gen";
- ;
-import { getLocale } from "~~/server/utils/getLocale";
+import { desc, eq, and } from "drizzle-orm"
+import { testimonials, testimonialsLocales } from "~~/server/database/schema.gen"
+import { getLocale } from "~~/server/utils/getLocale"
 
 export default defineEventHandler(async (event) => {
-  const locale = getLocale(event);
+  const locale = getLocale(event)
+  const db = useDb(event)
 
-  return useDb(event)
+  return db
     .select({
       id: testimonials.id,
       avatar: testimonials.avatar,
@@ -21,6 +18,7 @@ export default defineEventHandler(async (event) => {
       name: testimonialsLocales.name,
       role: testimonialsLocales.role,
       content: testimonialsLocales.content,
+      locale: testimonialsLocales.locale,
     })
     .from(testimonials)
     .leftJoin(
@@ -30,5 +28,5 @@ export default defineEventHandler(async (event) => {
         eq(testimonialsLocales.locale, locale),
       ),
     )
-    .orderBy(desc(testimonials.id));
-});
+    .orderBy(desc(testimonials.id))
+})
