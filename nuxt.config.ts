@@ -40,7 +40,9 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
   },
 
-extends: ['./packages/themes/mim-beauty', './packages/asahoo-dashboard'],
+  extends: [
+    './packages/asahoo-dashboard',
+    './packages/themes/mim-beauty'],
   watch: ['packages/**/*'],
 
   hooks: {

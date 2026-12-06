@@ -2,19 +2,20 @@
 export const SECTIONS_MANIFEST: SectionItem[] = [
   {"id":"About","label":"About","type":"section"},
   {"id":"Blog","label":"Blog","type":"section"},
-  {"id":"Booking","label":"Booking","type":"section"},
-  {"id":"Doctors","label":"Doctors","type":"section"},
-  {"id":"Faq","label":"Faq","type":"section"},
+  {"id":"Contact","label":"Contact","type":"section"},
   {"id":"Footer","label":"Footer","type":"footer"},
   {"id":"Hero","label":"Hero","type":"section"},
+  {"id":"Hours","label":"Hours","type":"section"},
   {"id":"Navbar","label":"Navbar","type":"navbar"},
-  {"id":"ReservationAd","label":"Reservation Ad","type":"section"},
-  {"id":"Roadmap","label":"Roadmap","type":"section"},
-  {"id":"Separator","label":"Separator","type":"section"},
+  {"id":"Portfolio","label":"Portfolio","type":"section"},
+  {"id":"Promotions","label":"Promotions","type":"section"},
+  {"id":"Results","label":"Results","type":"section"},
+  {"id":"Service","label":"Service","type":"section"},
   {"id":"Services","label":"Services","type":"section"},
+  {"id":"Team","label":"Team","type":"section"},
   {"id":"Technology","label":"Technology","type":"section"},
-  {"id":"Testimonials","label":"Testimonials","type":"section"},
-  {"id":"WhyUs","label":"Why Us","type":"section"}
+  {"id":"Testimonial","label":"Testimonial","type":"section"},
+  {"id":"Whyus","label":"Whyus","type":"section"}
 ]
 
 type SectionItem = { id: string; label: string; type: 'section' | 'navbar' | 'footer' }

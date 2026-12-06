@@ -1,3 +1,6 @@
 export default defineNuxtConfig({
-  extends: ['../../base'],
+  extends: [
+    '../themes/mim-beauty',
+    '../base',
+  ],
 })
