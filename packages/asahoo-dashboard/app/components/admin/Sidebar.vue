@@ -72,7 +72,6 @@ const submenus: SubmenuGroup[] = [
     icon: 'fa-solid fa-users',
     items: [
       { to: '/admin/users', label: 'کاربران', icon: 'fa-solid fa-users' },
-      { to: '/admin/knowledge/import', label: 'ورود اطلاعات', icon: 'fa-solid fa-upload' },
       { to: '/admin/contact-messages', label: 'پیام‌های تماس', icon: 'fa-solid fa-envelope' },
     ],
   },
@@ -112,26 +111,6 @@ const submenus: SubmenuGroup[] = [
       </div>
 
       <div class="space-y-3 overflow-y-auto flex-1">
-        <!-- User dashboard section -->
-        <div class="space-y-2">
-          <p v-if="!collapsed" class="px-3 text-xs font-semibold uppercase tracking-wide opacity-50">
-            پنل کاربری
-          </p>
-          <ul class="menu menu-sm space-y-1 w-full">
-            <AdminSidebarNavItem
-              v-for="item in userSections"
-              :key="item.to"
-              :to="$localePath(item.to)"
-              :label="item.label"
-              :icon="item.icon"
-              :collapsed="collapsed"
-            />
-          </ul>
-        </div>
-
-        <!-- Divider -->
-        <div v-if="!collapsed" class="border-t border-base-300 mx-3" />
-
         <!-- Admin dashboard link -->
         <div class="space-y-2">
           <p v-if="!collapsed" class="px-3 text-xs font-semibold uppercase tracking-wide opacity-50">

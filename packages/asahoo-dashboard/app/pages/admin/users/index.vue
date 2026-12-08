@@ -53,16 +53,6 @@ function openCreate() {
   showForm.value = true
 }
 
-function openEdit(user: any) {
-  editingUser.value = user
-  form.username = user.username
-  form.email = user.email
-  form.password = ''
-  form.cloudflare_api_token = ''
-  form.openrouter_key = ''
-  showForm.value = true
-}
-
 async function deployUser() {
   if (isDeploying.value || isSubmitting.value) return
   if (!form.username || !form.email || !form.password || !form.cloudflare_api_token) {
@@ -139,30 +129,6 @@ function deploymentLabel(status: string | null | undefined) {
   return 'مستقرسازی نشده'
 }
 
-// Edit user — only used when editingUser is set
-async function save() {
-  if (isSubmitting.value || !editingUser.value) return
-  isSubmitting.value = true
-  try {
-    const body: Record<string, any> = {
-      username: form.username,
-      email: form.email,
-    }
-    if (form.password) body.password = form.password
-    await $fetch(`/api/admin/users/${editingUser.value.id}`, {
-      method: 'PUT',
-      body,
-    })
-    toastStore.push('کاربر با موفقیت به‌روزرسانی شد', 'success')
-    resetForm()
-    await refresh()
-  } catch (error: any) {
-    toastStore.showZodError(error)
-  } finally {
-    isSubmitting.value = false
-  }
-}
-
 const connectingInstagram = ref<number | null>(null)
 
 async function connectInstagram(userId: number) {
@@ -189,7 +155,6 @@ async function remove(id: number) {
   let cleanupCf = false
   let cfAccountId = ''
   if (user?.deployment_id) {
-    // Deployment exists — ask about cleanup
     cleanupCf = confirm('آیا می‌خواهید ربات و دیتابیس ابری مربوط به این کاربر نیز حذف شود؟')
     if (cleanupCf) {
       cfAccountId = prompt('شناسه حساب ابری را وارد کنید:') || ''
@@ -215,54 +180,26 @@ async function remove(id: number) {
   <AdminPage>
     <div class="space-y-4">
       <!-- Form Card -->
-      <AdminCard v-if="showForm" :title="editingUser ? 'ویرایش کاربر' : 'کاربر جدید'">
+      <AdminCard v-if="showForm" title="کاربر جدید">
         <AdminUiText label="نام کاربری" v-model="form.username" />
         <AdminUiText label="ایمیل" v-model="form.email" />
-        <AdminUiText
-          :label="editingUser ? 'رمز عبور (خالی بگذارید تا تغییر نکند)' : 'رمز عبور'"
-          type="password"
-          v-model="form.password"
-        />
+        <AdminUiText label="رمز عبور" type="password" v-model="form.password" />
 
-        <!-- Deploy section: only on create form -->
-        <template v-if="!editingUser">
+        <template v-if="!deployResult">
           <div class="divider text-sm opacity-60 mt-4">مستقرسازی ربات</div>
-          <template v-if="!deployResult">
-            <AdminUiText label="توکن API ابری" type="password" v-model="form.cloudflare_api_token" placeholder="توکن API ابری" />
-            <AdminUiText label="کلید API OpenRouter" type="password" v-model="form.openrouter_key" placeholder="اختیاری — می‌توان بعداً تنظیم کرد" />
-            <div class="flex gap-2 mt-2">
-              <button class="btn btn-primary" :disabled="isDeploying || !form.cloudflare_api_token" @click="deployUser">
-                {{ isDeploying ? 'در حال مستقرسازی...' : 'مستقرسازی ربات' }}
-              </button>
-            </div>
-          </template>
-          <template v-else>
-            <div class="flex items-center gap-3 mt-2 p-3 bg-green-50 rounded">
-              <span class="badge badge-success">Deployed ✓</span>
-              <span class="font-mono text-sm" dir="ltr">{{ deployResult.bot_url }}</span>
-              <span v-if="deployResult.worker_name" class="text-xs opacity-60">({{ deployResult.worker_name }})</span>
-            </div>
-          </template>
-        </template>
-
-        <!-- On edit form: show existing bot info read-only -->
-        <template v-if="editingUser && editingUser.bot_url">
-          <div class="divider text-sm opacity-60 mt-4">اطلاعات ربات</div>
-          <div class="flex items-center gap-3 mt-2 p-3 bg-base-200 rounded">
-            <span class="font-mono text-sm" dir="ltr">{{ editingUser.bot_url }}</span>
-            <span class="badge" :class="deploymentBadge(editingUser.deployment_status)">
-              {{ deploymentLabel(editingUser.deployment_status) }}
-            </span>
+          <AdminUiText label="توکن API ابری" type="password" v-model="form.cloudflare_api_token" placeholder="توکن API ابری" />
+          <AdminUiText label="کلید API OpenRouter" type="password" v-model="form.openrouter_key" placeholder="اختیاری — می‌توان بعداً تنظیم کرد" />
+          <div class="flex gap-2 mt-2">
+            <button class="btn btn-primary" :disabled="isDeploying || !form.cloudflare_api_token" @click="deployUser">
+              {{ isDeploying ? 'در حال مستقرسازی...' : 'مستقرسازی ربات' }}
+            </button>
           </div>
         </template>
-
-        <!-- Edit mode: save/cancel buttons -->
-        <template v-if="editingUser">
-          <div class="flex gap-2 mt-2">
-            <button class="btn btn-primary" :disabled="isSubmitting" @click="save">
-              {{ isSubmitting ? 'در حال ذخیره...' : 'ذخیره' }}
-            </button>
-            <button class="btn" @click="resetForm">انصراف</button>
+        <template v-else>
+          <div class="flex items-center gap-3 mt-2 p-3 bg-green-50 rounded">
+            <span class="badge badge-success">Deployed ✓</span>
+            <span class="font-mono text-sm" dir="ltr">{{ deployResult.bot_url }}</span>
+            <span v-if="deployResult.worker_name" class="text-xs opacity-60">({{ deployResult.worker_name }})</span>
           </div>
         </template>
       </AdminCard>
@@ -302,7 +239,12 @@ async function remove(id: number) {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="user in searchResults" :key="user.id">
+              <tr
+                v-for="user in searchResults"
+                :key="user.id"
+                class="cursor-pointer hover:bg-base-200"
+                @click="navigateTo(`/admin/users/${user.id}`)"
+              >
                 <td>{{ user.id }}</td>
                 <td>{{ user.username }}</td>
                 <td>{{ user.email }}</td>
@@ -313,15 +255,7 @@ async function remove(id: number) {
                 </td>
                 <td>{{ new Date(user.created_at).toLocaleDateString('fa-IR') }}</td>
                 <td>
-                  <div class="flex gap-2">
-                    <NuxtLink :to="`/admin/users/${user.id}`" class="btn btn-xs btn-ghost">
-                      <i class="fa-solid fa-eye" />
-                      جزئیات
-                    </NuxtLink>
-                    <button class="btn btn-xs" @click="openEdit(user)">
-                      <i class="fa-solid fa-pen" />
-                      ویرایش
-                    </button>
+                  <div class="flex gap-2" @click.stop>
                     <button
                       class="btn btn-xs btn-info"
                       :disabled="connectingInstagram === user.id"
